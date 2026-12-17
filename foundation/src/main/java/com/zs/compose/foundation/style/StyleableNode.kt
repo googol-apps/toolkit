@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.style.Breadth
 import androidx.compose.foundation.style.ExperimentalFoundationStyleApi
 import androidx.compose.foundation.style.Fill
-import androidx.compose.foundation.style.MutableStyleState
 import androidx.compose.foundation.style.StyleResolver
 import androidx.compose.foundation.style.StyleState
 import androidx.compose.runtime.getValue
@@ -63,7 +62,6 @@ import com.zs.compose.foundation.style.properties.StyleShapeProperty
 import com.zs.compose.foundation.style.properties.StyleTranslateProperty
 import com.zs.compose.foundation.style.properties.StyleWidthProperty
 import kotlinx.coroutines.CoroutineScope
-import androidx.compose.foundation.interaction.InteractionSource as Interactions
 import androidx.compose.ui.node.DelegatingNode as Node
 import androidx.compose.ui.node.DrawModifierNode as Draw
 import androidx.compose.ui.node.LayoutModifierNode as Layout
@@ -95,8 +93,7 @@ private val ResolverNode by lazy {
         // Expected constructor:
         // StyleResolverNode(StyleResolver, CoroutineScope)
         val constructor = clazz.getDeclaredConstructor(
-            StyleResolver::class.java,
-            CoroutineScope::class.java
+            StyleResolver::class.java, CoroutineScope::class.java
         )
 
         // Internal constructor is not publicly accessible.
@@ -105,8 +102,7 @@ private val ResolverNode by lazy {
         constructor
     }.getOrElse { cause ->
         throw IllegalStateException(
-            "Failed to resolve Compose internal StyleResolverNode constructor.",
-            cause
+            "Failed to resolve Compose internal StyleResolverNode constructor.", cause
         )
     }
 }
@@ -115,7 +111,8 @@ private val ResolverNode by lazy {
 private const val DIRTY_MEASURE = 1 shl 0     // padding or size changed, so re-measure and re-place
 private const val DIRTY_DRAW = 1 shl 1        // fills, border or shape changed, so redraw
 private const val DIRTY_SEMANTICS = 1 shl 2   // exposed semantics changed, so rebuild them
-private const val DIRTY_LAYER = 1 shl 3       // layer values (elevation, ...) changed, so re-apply them // [CHANGED #10] comment was cut off
+private const val DIRTY_LAYER =
+    1 shl 3       // layer values (elevation, ...) changed, so re-apply them // [CHANGED #10] comment was cut off
 
 /**
  * Node behind [BlockStyleableElement]. It owns the [StyleResolver], the framework node that
@@ -127,9 +124,7 @@ private const val DIRTY_LAYER = 1 shl 3       // layer values (elevation, ...) c
  */
 @OptIn(ExperimentalFoundationStyleApi::class)
 internal class StyleableNode(
-    private var state: StyleState? = null,
-    private var style: Style,
-    private var interactions: Interactions? = null,
+    private var resolver: StyleResolver
 ) : Node(), Layout, Draw, Observer, SemanticsNode {
     override val shouldAutoInvalidate: Boolean = false
 
@@ -153,7 +148,6 @@ internal class StyleableNode(
     // Currently delegated framework resolver node, or null before attach / after detach.
     private lateinit var layer: GraphicsLayer
     private var loader: DelegatableNode? = null
-    private var resolver: StyleResolver? = null
     private var outline: Outline? = null
 
     // dimes
@@ -203,15 +197,15 @@ internal class StyleableNode(
         // Phase 2: compare against the stored values and collect the effects needed.
         var flags = 0
         if (shape != newShape) flags = flags or DIRTY_SEMANTICS // draw: the fills follow the shape
-        if (margin != newMargin || padding != newPadding || width != newWidth || height != newHeight || minSize != newMinSize || maxSize != newMaxSize)
-            flags = flags or DIRTY_MEASURE
-        if (elevation != newElevation || newScale != scale || newTranslate != translate) flags = flags or DIRTY_LAYER
-        if (background != newBackground || foreground != newForeground || border != newBorder || noise != newNoise)
-            flags = flags or DIRTY_DRAW
+        if (margin != newMargin || padding != newPadding || width != newWidth || height != newHeight || minSize != newMinSize || maxSize != newMaxSize) flags =
+            flags or DIRTY_MEASURE
+        if (elevation != newElevation || newScale != scale || newTranslate != translate) flags =
+            flags or DIRTY_LAYER
+        if (background != newBackground || foreground != newForeground || border != newBorder || noise != newNoise) flags =
+            flags or DIRTY_DRAW
 
         // clean resources
-        if (newNoise == 0f)
-            cachedNoiseEffectBrush = null
+        if (newNoise == 0f) cachedNoiseEffectBrush = null
 
         // Commit the new values.
         background = newBackground
@@ -324,85 +318,22 @@ internal class StyleableNode(
         this.shape = this@StyleableNode.shape
     }
 
-    /**
-     * Reconciles the latest element inputs with this node's current state.
-     *
-     * Inputs are processed in dependency order:
-     *
-     * interactions -> indication -> state -> style -> resolver/loader
-     *
-     * Once a change is detected, all downstream steps are re-executed because
-     * they may depend on values updated earlier in the chain.
-     *
-     * When the node is not attached yet, inputs are only stored. The actual
-     * resolver and loader graph is created after attachment, when a
-     * [CoroutineScope] becomes available.
-     *
-     * @param force Forces a full reconciliation and rebuild even when all
-     * inputs are equal to the currently stored values. Used by [onAttach] to
-     * perform the initial setup after pre-attachment input storage.
-     */
+    /** Single entry point. Stores [new]; builds the loader only while attached. */
     fun invalidate(
-        state: StyleState?,
-        style: Style,
-        interactions: Interactions?,
-        force: Boolean = false
+        new: StyleResolver, force: Boolean = false
     ) {
-        // Before attach there is no coroutineScope, so only store the inputs.
-        // onAttach calls this again with force = true to do the actual build.
-        if (!isAttached) {
-            this.state = state
-            this.style = style
-            this.interactions = interactions
-            return
-        }
+        if (!force && new == resolver && loader != null) return
+        resolver = new
+        if (!isAttached) return // no coroutineScope yet; onAttach calls this with force = true
 
-        var changed = force
-
-        // Interactions: a new source invalidates the indication, the fallback state
-        // and the resolver.
-        if (changed || this.interactions != interactions) {
-            this.interactions = interactions
-            changed = true
-        }
-
-        // State and style: store the caller's values untouched, so `this.state` is never
-        // overwritten by the fallback. A different style needs a new resolver but not a
-        // new indication.
-        if (changed || state != this.state) {
-            this.state = state
-            changed = true
-        }
-        if (changed || style != this.style) {
-            this.style = style
-            changed = true
-        }
-
-        // Nothing changed, so keep the current resolver and loader.
-        if (!changed) return
-        val oldResolver = resolver
-
-        // Effective state, in priority order: caller state, then a state built from
-        // interactions, then the shared static NoOpStyleState. Non-null by construction,
-        // so the resolver never receives a null state.
-        // TODO: A new MutableStyleState is created on every rebuild. Check whether it
-        // should be remembered per interactions instance.
-        val resolved: StyleState = state
-            ?: interactions?.let { MutableStyleState(it) }
-            ?: MutableStyleState.none
-
-        // Resolver and loader: build the new pair, swap it in, then release the old
-        // resolver last so there is no gap without an active one.
+        val oldLoader = loader
         // CHECK: ResolverNode is reflective. The constructor must match
-        // (StyleResolver, CoroutineScope) exactly, or newInstance throws at runtime.
-        // TODO: Wrap the reflective call in a try/catch with a clear error message.
-        val newResolver = StyleResolver(style, resolved)
-        resolver = newResolver
-        loader?.let { undelegate(it) }
+        // (StyleResolver, CoroutineScope) exactly, or newInstance throws.
+        // New loader first, then release the old one, so there is no gap.
         loader = delegate(
-            ResolverNode.newInstance(newResolver, coroutineScope) as DelegatableNode
+            ResolverNode.newInstance(new, coroutineScope) as DelegatableNode
         )
-        oldResolver?.onAbandoned()
+        oldLoader?.let { undelegate(it) }
 
         // Start tracking the reads done in `observer` for the new resolver.
         observeReads(observer)
@@ -416,7 +347,7 @@ internal class StyleableNode(
         layer = requireGraphicsContext().createGraphicsLayer()
         // Style resolution, indication and observation: forced, because the stored inputs
         // already equal the passed ones, so the change checks would skip the build.
-        invalidate(state, style, interactions, force = true)
+        invalidate(resolver, force = true)
     }
 
     // onDetach Lifecycle - Destroy and release resources.
@@ -431,8 +362,6 @@ internal class StyleableNode(
         // stops observing state. `sync` rebuilds both on the next attach.
         loader?.let { undelegate(it) }
         loader = null
-        resolver?.onAbandoned()
-        resolver = null
 
         // Layout state: forget the last known size, density and direction, so nothing is
         // built from stale values after a re-attach.
@@ -456,8 +385,7 @@ internal class StyleableNode(
         Log.d(TAG, "draw: $dimensions size: $size")
         // CHECK: confirm the color still animates in a minified release build. R8 shouldn't remove
         // a snapshot state getter, but I haven't verified that.
-        @Suppress("UNUSED_VARIABLE")
-        val tick = drawWorkaroundInvalidationTick
+        @Suppress("UNUSED_VARIABLE") val tick = drawWorkaroundInvalidationTick
         // Background: behind the content. Nothing is drawn for Fill.None.
         // CHECK: `drawRect` ignores the shape. Use `drawOutline` with the cached outline if
         // the fills should follow it.
@@ -472,7 +400,8 @@ internal class StyleableNode(
         // This adds fine-grained grain/texture to both the background and the content,
         // increasing visual depth without relying on high-resolution assets.
         if (noise != 0f) {
-            val brush = cachedNoiseEffectBrush ?: ShaderBrush(requireView().resources, R.drawable.noise)
+            val brush =
+                cachedNoiseEffectBrush ?: ShaderBrush(requireView().resources, R.drawable.noise)
             cachedNoiseEffectBrush = brush // cache
             Log.d(TAG, "draw - noise: $noise")
             drawRect(brush, alpha = noise, blendMode = BlendMode.Hardlight)
@@ -489,8 +418,7 @@ internal class StyleableNode(
             val widthPx = border.width.toPx()
             val style = cachedBorderStroke ?: Stroke(widthPx * 2)
             val outline = outline
-            if (outline != null)
-                drawOutline(outline, style = style, brush = border.brush)
+            if (outline != null) drawOutline(outline, style = style, brush = border.brush)
         }
 
         // Foreground: on top of the content. Same rules as the background.
@@ -546,7 +474,9 @@ internal class StyleableNode(
     //
     //    |8|        132 (box)        |8|
     //       |16|  100 (content) |16|
-    override fun MeasureScope.measure(measurable: Measurable, constraints: Constraints): MeasureResult {
+    override fun MeasureScope.measure(
+        measurable: Measurable, constraints: Constraints
+    ): MeasureResult {
         // 1. Resolve and validate margin.
         val lMargin = margin.calculateLeftPadding(layoutDirection)
         val tMargin = margin.calculateTopPadding()
@@ -583,13 +513,16 @@ internal class StyleableNode(
         // The result's minWidth/maxWidth fields carry that axis's min/max.
         val content = inner.offset(-pHorizontal, -pVertical)
         val w = resolveAxis(content.minWidth, content.maxWidth, minSize.width, maxSize.width, width)
-        val h = resolveAxis(content.minHeight, content.maxHeight, minSize.height, maxSize.height, height)
+        val h = resolveAxis(
+            content.minHeight, content.maxHeight, minSize.height, maxSize.height, height
+        )
 
         // 4. Size before padding: the fixed size when min == max, otherwise the child's natural size.
         val contentWidth = if (w.minWidth == w.maxWidth) w.maxWidth
         else measurable.maxIntrinsicWidth(h.maxWidth).coerceIn(w.minWidth, w.maxWidth)
-        val contentHeight = if (h.minWidth == h.maxWidth) h.maxWidth // height's min/max, carried in the width slots
-        else measurable.maxIntrinsicHeight(contentWidth).coerceIn(h.minWidth, h.maxWidth)
+        val contentHeight =
+            if (h.minWidth == h.maxWidth) h.maxWidth // height's min/max, carried in the width slots
+            else measurable.maxIntrinsicHeight(contentWidth).coerceIn(h.minWidth, h.maxWidth)
 
         // 5. Measure the child at size + padding.
         val boxWidth = (contentWidth + pHorizontal).coerceIn(inner.minWidth, inner.maxWidth)

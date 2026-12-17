@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalFoundationStyleApi::class)
+
 package com.zs.toolkit
 
 import android.os.Bundle
@@ -8,10 +10,13 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.style.ExperimentalFoundationStyleApi
+import androidx.compose.foundation.style.rememberStyleResolver
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
+import com.zs.compose.foundation.style.styleable
 import com.zs.compose.theme.AppTheme
 import com.zs.datastore.preferences.Preferences
 import com.zs.datastore.preferences.prefMapper
@@ -41,6 +46,14 @@ class MainActivity : ComponentActivity() {
         setContent {
             Box(modifier = Modifier.fillMaxSize().background(AppTheme.colors.background(12.dp)), contentAlignment = Alignment.Center) {
                 Column(){
+
+                    val resolver = rememberStyleResolver({
+
+                    })
+
+                    Column(modifier = Modifier.styleable(resolver)) {
+
+                    }
                 }
             }
         }

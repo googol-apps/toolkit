@@ -1,80 +1,58 @@
 package com.zs.compose.foundation.style
 
 import androidx.compose.foundation.style.CommonStyle
-import androidx.compose.foundation.style.ExperimentalFoundationStyleApi
-import androidx.compose.foundation.style.StyleState
-import androidx.compose.foundation.style.styleable
+import androidx.compose.foundation.style.ExperimentalFoundationStyleApi // adjust to your actual package
+import androidx.compose.foundation.style.StyleResolver
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.platform.InspectorInfo
-import androidx.compose.foundation.interaction.InteractionSource as Interactions
 
 /**
- * Alias for the style type consumed by [styleable].
+ * Project-wide alias for the foundation style type, so call sites don't
+ * depend on the experimental name and a rename or swap stays a one-line change.
  */
 @OptIn(ExperimentalFoundationStyleApi::class)
 typealias Style = CommonStyle
 
+/**
+ * Applies styling resolved by [resolver] to this element.
+ *
+ * The resolver is re-read whenever it changes (by `equals`), so pass a stable
+ * or `remember`ed instance to avoid needless node updates.
+ */
+@ExperimentalFoundationStyleApi
+fun Modifier.styleable(resolver: StyleResolver): Modifier = this then StyleableElement(resolver)
+
+/**
+ * Stateless, immutable description of the modifier. Compose diffs elements
+ * on each recomposition and only touches the node when [equals] says the
+ * element changed.
+ */
 @OptIn(ExperimentalFoundationStyleApi::class)
 private class StyleableElement(
-    val state: StyleState? = null,
-    val style: Style,
-    val interactions: Interactions? = null
+    val resolver: StyleResolver,
 ) : ModifierNodeElement<StyleableNode>() {
 
-    // Lifecycle
-    override fun create() = StyleableNode(state, style, interactions)
-    override fun update(node: StyleableNode) = node.invalidate(state, style, interactions)
+    /** Called once, when the modifier first enters the composition. */
+    override fun create(): StyleableNode = StyleableNode(resolver)
 
-    // Tooling
-    override fun InspectorInfo.inspectableProperties() {
-        name = "styleable"
-        properties["state"] = state
-        properties["style"] = style
-        properties["interactions"] = interactions
+    /** Called when the element changed but the node can be reused. */
+    override fun update(node: StyleableNode) {
+        node.invalidate(resolver)
     }
 
-    // Identity
+    /** Identity of the element: only [resolver] affects the output. */
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
-        if (javaClass != other?.javaClass) return false
-
-        other as StyleableElement
-
-        if (state != other.state) return false
-        if (style != other.style) return false
-        if (interactions != other.interactions) return false
-
-        return true
+        if (other !is StyleableElement) return false
+        return resolver == other.resolver
     }
 
-    override fun hashCode(): Int {
-        var result = state.hashCode()
-        result = 31 * result + style.hashCode()
-        result = 31 * result + interactions.hashCode()
-        return result
+    override fun hashCode(): Int = resolver.hashCode()
+
+    /** Shows up in Layout Inspector and tooling. */
+    override fun InspectorInfo.inspectableProperties() {
+        name = "styleable"
+        properties["resolver"] = resolver
     }
 }
-
-/**
- * Applies a fixed [style] to this modifier chain.
- *
- * Use this overload when styling does not depend on a [StyleState].
- *
- * @see styleable for the state-aware overload.
- */
-@OptIn(ExperimentalFoundationStyleApi::class)
-fun Modifier.styleable(interactions: Interactions? = null, style: Style) =
-    this then StyleableElement(
-        style = style,
-        interactions = interactions
-    )
-
-/**
- * Applies a [style] resolved from the provided [state].
- */
-@OptIn(ExperimentalFoundationStyleApi::class)
-fun Modifier.styleable(state: StyleState, style: Style) = this then StyleableElement(
-    state = state,
-    style = style
-)

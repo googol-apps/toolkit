@@ -13,7 +13,8 @@ import androidx.compose.ui.Modifier
  *
  * [source](https://cs.android.com/androidx/platform/frameworks/support/+/androidx-main:compose/material/material-ripple/src/androidMain/kotlin/androidx/compose/material/ripple/Ripple.android.kt;l=81;bpv=0)
  */
-internal val IsRunningInPreview = Build.DEVICE == "layoutlib"
+internal companion val Build.isRunningInPreview: Boolean
+    get() = Build.DEVICE == "layoutlib"
 
 /**
  * Conditionally applies another [Modifier] if the given [condition] is true.
