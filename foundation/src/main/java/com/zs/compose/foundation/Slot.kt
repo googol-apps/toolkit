@@ -24,7 +24,7 @@ private const val TAG = "Slot"
  * Extra children are stacked at the center too, and a warning is logged.
  */
 @Composable
-inline fun Slot(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+inline fun Slot(modifier: Modifier = Modifier, content: @Composable () -> Unit = {}) {
     Layout(
         content = content,
         modifier = modifier,

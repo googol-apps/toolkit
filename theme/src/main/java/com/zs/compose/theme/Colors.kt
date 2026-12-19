@@ -5,9 +5,7 @@ package com.zs.compose.theme
 import androidx.compose.foundation.style.CommonStyleScope
 import androidx.compose.foundation.style.ExperimentalFoundationStyleApi
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
@@ -19,6 +17,7 @@ import com.zs.compose.foundation.RedViolet
 import com.zs.compose.foundation.Rose
 import com.zs.compose.foundation.SignalWhite
 import com.zs.compose.foundation.UmbraGrey
+import com.zs.compose.theme.common.atTonalElevation
 
 /**
  * Core color palette for [AppTheme].
@@ -139,19 +138,6 @@ fun darkColors(
     onBackground: Color = Color.SignalWhite,
 ) = Colors(accent, onAccent, error, onError, background, onBackground)
 
-/**
- * CompositionLocal containing the preferred content color for a given position in the hierarchy.
- * This typically represents the `on` color for a color in [Colors]. For example, if the
- * background color is [Colors.background], this color is typically set to
- * [Colors.onBackground].
- *
- * This color should be used for any typography / iconography, to ensure that the color of these
- * adjusts when the background color changes. For example, on a dark background, text should be
- * light, and on a light background, text should be dark.
- *
- * Defaults to [Color.Black] if no color has been explicitly set.
- */
-val LocalContentColor: ProvidableCompositionLocal<Color> = compositionLocalOf { Color.Black }
 
 /**
  * CompositionLocal used to pass [Colors] down the tree.

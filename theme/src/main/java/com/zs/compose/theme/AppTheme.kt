@@ -19,6 +19,9 @@ object AppTheme {
     val shapes: Shapes
         @Composable @ReadOnlyComposable get() = LocalShapes.current
 
+    val typography: Typography
+        @Composable @ReadOnlyComposable get() = LocalTypography.current
+
     @Composable
     @NonRestartableComposable
     operator fun invoke(

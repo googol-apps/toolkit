@@ -10,12 +10,14 @@ import androidx.compose.foundation.style.ExperimentalFoundationStyleApi
 import androidx.compose.foundation.style.Fill
 import androidx.compose.foundation.style.ProvidableStyleProperty
 import androidx.compose.foundation.style.StyleResolver
+import androidx.compose.foundation.style.styleLocalOf
 import androidx.compose.foundation.style.stylePropertyOf
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.DpSize
@@ -56,6 +58,9 @@ internal val StyleMaxSizeProperty = stylePropertyOf(
         }
     }
 )
+
+internal val StyleTextStyleProperty = stylePropertyOf("text_style"){ TextStyle.Default }
+internal val StyleContentColorProperty = stylePropertyOf("content_color"){ Color.Black }
 
 internal operator fun <T> StyleResolver.get(property: ProvidableStyleProperty<T>): T =
     resolve { property.value }
@@ -282,3 +287,5 @@ fun CommonStyleScope.padding(values: Padding) = StylePaddingProperty.provide(val
 fun CommonStyleScope.padding(all: Dp) = padding(Padding(all))
 fun CommonStyleScope.padding(start: Dp, top: Dp, end: Dp, bottom: Dp) = padding(Padding(start, top, end, bottom))
 fun CommonStyleScope.padding(horizontal: Dp, vertical: Dp) = padding(Padding(horizontal, vertical))
+fun CommonStyleScope.contentColor(color: Color) = StyleContentColorProperty.provide(color)
+fun CommonStyleScope.textStyle(style: TextStyle)= StyleTextStyleProperty.provide(style)

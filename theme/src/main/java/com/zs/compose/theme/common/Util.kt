@@ -1,4 +1,4 @@
-package com.zs.compose.theme
+package com.zs.compose.theme.common
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
@@ -18,3 +18,4 @@ fun Color.atTonalElevation(tint: Color, elevation: Dp): Color {
     val alpha = ((4.5f * ln(elevation.value + 1)) + 2f) / 100f
     return tint.copy(alpha = alpha).compositeOver(this)
 }
+

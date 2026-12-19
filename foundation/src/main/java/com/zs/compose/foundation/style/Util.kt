@@ -10,6 +10,7 @@ import androidx.compose.foundation.style.ExperimentalFoundationStyleApi
 import androidx.compose.foundation.style.MutableStyleState
 import androidx.compose.foundation.style.ProvidableStyleProperty
 import androidx.compose.foundation.style.StyleResolver
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.ImageShader
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.TileMode
@@ -21,6 +22,8 @@ import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.util.fastCoerceAtLeast
 import androidx.compose.ui.util.fastCoerceIn
 import androidx.compose.ui.util.fastRoundToInt
+import com.zs.compose.foundation.style.properties.StyleContentColorProperty
+import com.zs.compose.foundation.style.properties.StyleTextStyleProperty
 import kotlin.system.measureNanoTime
 
 private const val TAG = "DecoratorUtil"
@@ -39,7 +42,7 @@ companion val MutableStyleState.none
     get() = NoOpMutableStyleState
 
 @OptIn(ExperimentalFoundationStyleApi::class)
-internal operator fun <T> StyleResolver.get(property: ProvidableStyleProperty<T>): T =
+operator fun <T> StyleResolver.get(property: ProvidableStyleProperty<T>): T =
     resolve { property.value }
 
 /**
@@ -109,3 +112,15 @@ internal fun MeasureScope.resolveAxis(inMin: Int, inMax: Int, minDp: Dp, maxDp: 
 
     return Constraints(minWidth = min, maxWidth = max)
 }
+
+
+@OptIn(ExperimentalFoundationStyleApi::class)
+val LocalStyleResolver = staticCompositionLocalOf<StyleResolver?> { null }
+
+@OptIn(ExperimentalFoundationStyleApi::class)
+val StyleResolver.contentColor
+   get() = get(StyleContentColorProperty)
+
+@OptIn(ExperimentalFoundationStyleApi::class)
+val StyleResolver.textStyle
+    get() = get(StyleTextStyleProperty)
