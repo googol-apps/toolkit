@@ -1,5 +1,6 @@
 package com.zs.compose.foundation.style
 
+
 import android.content.res.Resources
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -7,10 +8,8 @@ import android.util.Log
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.style.Breadth
 import androidx.compose.foundation.style.ExperimentalFoundationStyleApi
-import androidx.compose.foundation.style.MutableStyleState
 import androidx.compose.foundation.style.ProvidableStyleProperty
 import androidx.compose.foundation.style.StyleResolver
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.ImageShader
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.TileMode
@@ -22,24 +21,9 @@ import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.util.fastCoerceAtLeast
 import androidx.compose.ui.util.fastCoerceIn
 import androidx.compose.ui.util.fastRoundToInt
-import com.zs.compose.foundation.style.properties.StyleContentColorProperty
-import com.zs.compose.foundation.style.properties.StyleTextStyleProperty
 import kotlin.system.measureNanoTime
 
-private const val TAG = "DecoratorUtil"
-
-
-@OptIn(ExperimentalFoundationStyleApi::class)
-private val NoOpMutableStyleState = MutableStyleState(null)
-
-/**
- * A no-op [MutableStyleState] that performs no styling changes.
- *
- * Useful as a default or fallback style state when no styling behaviour is required.
- */
-@OptIn(ExperimentalFoundationStyleApi::class)
-companion val MutableStyleState.none
-    get() = NoOpMutableStyleState
+private const val TAG = "StyleableUtil"
 
 @OptIn(ExperimentalFoundationStyleApi::class)
 operator fun <T> StyleResolver.get(property: ProvidableStyleProperty<T>): T =
@@ -112,15 +96,3 @@ internal fun MeasureScope.resolveAxis(inMin: Int, inMax: Int, minDp: Dp, maxDp: 
 
     return Constraints(minWidth = min, maxWidth = max)
 }
-
-
-@OptIn(ExperimentalFoundationStyleApi::class)
-val LocalStyleResolver = staticCompositionLocalOf<StyleResolver?> { null }
-
-@OptIn(ExperimentalFoundationStyleApi::class)
-val StyleResolver.contentColor
-   get() = get(StyleContentColorProperty)
-
-@OptIn(ExperimentalFoundationStyleApi::class)
-val StyleResolver.textStyle
-    get() = get(StyleTextStyleProperty)

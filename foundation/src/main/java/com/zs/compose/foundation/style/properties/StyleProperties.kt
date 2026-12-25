@@ -8,9 +8,6 @@ import androidx.compose.foundation.style.Breadth
 import androidx.compose.foundation.style.CommonStyleScope
 import androidx.compose.foundation.style.ExperimentalFoundationStyleApi
 import androidx.compose.foundation.style.Fill
-import androidx.compose.foundation.style.ProvidableStyleProperty
-import androidx.compose.foundation.style.StyleResolver
-import androidx.compose.foundation.style.styleLocalOf
 import androidx.compose.foundation.style.stylePropertyOf
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -22,48 +19,30 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.isUnspecified
 import androidx.compose.foundation.layout.PaddingValues as Padding
 import androidx.compose.ui.geometry.lerp as lerpOffset
 import androidx.compose.ui.unit.lerp as lerpDp
 import androidx.compose.ui.unit.lerp as lerpDpOffset
-import com.zs.compose.foundation.style.properties.lerp as lerpPadding
 
 internal val StyleBackgroundProperty = stylePropertyOf("background") { Fill.None }
 internal val StyleForegroundProperty = stylePropertyOf("foreground") { Fill.None }
 internal val StyleShapeProperty = stylePropertyOf("shape") { RectangleShape }
 
-internal val StyleMarginProperty = stylePropertyOf("margin", ::lerpPadding) { Padding.Zero }
-internal val StyleElevationProperty = stylePropertyOf("elevation") { 0.dp }
+internal val StyleMarginProperty = stylePropertyOf("margin", ) { Padding.Zero }
+internal val StyleElevationProperty = stylePropertyOf("elevation") { Dp.Unspecified }
 internal val StyleBlurRadiusProperty = stylePropertyOf("blur_radius") { 0f }
-internal val StyleBorderProperty =
-    stylePropertyOf("border") { BorderStroke(0.dp, Color.Unspecified) }
+internal val StyleBorderProperty = stylePropertyOf("border") { BorderStroke(0.dp, Color.Unspecified) }
 internal val StyleScaleProperty = stylePropertyOf("scale", ::lerpOffset) { Offset(1f, 1f) }
 internal val StyleTranslateProperty = stylePropertyOf("translate", ::lerpDpOffset) { DpOffset.Zero }
 internal val StyleNoiseProperty = stylePropertyOf("noise") { 0f }
 internal val StyleMinSizeProperty = stylePropertyOf("min_size", ::lerpDp) { DpSize.Zero }
 internal val StyleWidthProperty = stylePropertyOf("width") { Breadth.None }
 internal val StyleHeightProperty = stylePropertyOf("height") { Breadth.None }
-internal val StylePaddingProperty = stylePropertyOf("padding", ::lerpPadding) { Padding.Zero }
-
-internal val StyleMaxSizeProperty = stylePropertyOf(
-    name = "max_size", defaultValue = { DpSize.Unspecified },
-    interpolate = object : (DpSize, DpSize, Float) -> DpSize {
-        override fun invoke(a: DpSize, b: DpSize, t: Float): DpSize =
-            DpSize(snap(a.width, b.width, t), snap(a.height, b.height, t))
-
-        private fun snap(a: Dp, b: Dp, t: Float): Dp = when {
-            a.isUnspecified || b.isUnspecified -> if (t < 1f) a else b
-            else -> lerpDp(a, b, t)
-        }
-    }
-)
-
-internal val StyleTextStyleProperty = stylePropertyOf("text_style"){ TextStyle.Default }
+internal val StylePaddingProperty = stylePropertyOf("padding", ) { Padding.Zero }
+internal val StyleTextStyleProperty = stylePropertyOf<TextStyle?>("text_style"){ null }
 internal val StyleContentColorProperty = stylePropertyOf("content_color"){ Color.Black }
-
-internal operator fun <T> StyleResolver.get(property: ProvidableStyleProperty<T>): T =
-    resolve { property.value }
+internal val StyleMaxSizeProperty = stylePropertyOf("max_size", ::lerpDp, { DpSize.Unspecified }
+)
 
 /** Sets the background to a solid [color]. */
 fun CommonStyleScope.background(color: Color) =
