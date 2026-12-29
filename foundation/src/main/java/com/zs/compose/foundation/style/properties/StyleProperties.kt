@@ -4,6 +4,7 @@ package com.zs.compose.foundation.style.properties
 
 import androidx.annotation.FloatRange
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.style.Breadth
 import androidx.compose.foundation.style.CommonStyleScope
 import androidx.compose.foundation.style.ExperimentalFoundationStyleApi
@@ -28,7 +29,7 @@ internal val StyleBackgroundProperty = stylePropertyOf("background") { Fill.None
 internal val StyleForegroundProperty = stylePropertyOf("foreground") { Fill.None }
 internal val StyleShapeProperty = stylePropertyOf("shape") { RectangleShape }
 
-internal val StyleMarginProperty = stylePropertyOf("margin", ) { Padding.Zero }
+internal val StyleMarginProperty = stylePropertyOf("margin") { EdgeInsets.Zero }
 internal val StyleElevationProperty = stylePropertyOf("elevation") { Dp.Unspecified }
 internal val StyleBlurRadiusProperty = stylePropertyOf("blur_radius") { 0f }
 internal val StyleBorderProperty = stylePropertyOf("border") { BorderStroke(0.dp, Color.Unspecified) }
@@ -38,31 +39,26 @@ internal val StyleNoiseProperty = stylePropertyOf("noise") { 0f }
 internal val StyleMinSizeProperty = stylePropertyOf("min_size", ::lerpDp) { DpSize.Zero }
 internal val StyleWidthProperty = stylePropertyOf("width") { Breadth.None }
 internal val StyleHeightProperty = stylePropertyOf("height") { Breadth.None }
-internal val StylePaddingProperty = stylePropertyOf("padding", ) { Padding.Zero }
-internal val StyleTextStyleProperty = stylePropertyOf<TextStyle?>("text_style"){ null }
-internal val StyleContentColorProperty = stylePropertyOf("content_color"){ Color.Black }
-internal val StyleMaxSizeProperty = stylePropertyOf("max_size", ::lerpDp, { DpSize.Unspecified }
-)
+internal val StylePaddingProperty = stylePropertyOf("padding") { EdgeInsets.Zero }
+internal val StyleTextStyleProperty = stylePropertyOf<TextStyle?>("text_style") { null }
+internal val StyleContentColorProperty = stylePropertyOf("content_color") { Color.Black }
+internal val StyleMaxSizeProperty = stylePropertyOf("max_size", ::lerpDp, { DpSize.Unspecified })
 
 /** Sets the background to a solid [color]. */
-fun CommonStyleScope.background(color: Color) =
-    StyleBackgroundProperty.provide(Fill.Color(color))
+fun CommonStyleScope.background(color: Color) = StyleBackgroundProperty.provide(Fill.Color(color))
 
 /** Sets the background to a [brush]. */
-fun CommonStyleScope.background(brush: Brush) =
-    StyleBackgroundProperty.provide(Fill.Brush(brush))
+fun CommonStyleScope.background(brush: Brush) = StyleBackgroundProperty.provide(Fill.Brush(brush))
 
 /** Sets the foreground to a solid [color]. */
-fun CommonStyleScope.foreground(color: Color) =
-    StyleForegroundProperty.provide(Fill.Color(color))
+fun CommonStyleScope.foreground(color: Color) = StyleForegroundProperty.provide(Fill.Color(color))
 
 /** Sets the foreground to a [brush]. */
-fun CommonStyleScope.foreground(brush: Brush) =
-    StyleForegroundProperty.provide(Fill.Brush(brush))
+fun CommonStyleScope.foreground(brush: Brush) = StyleForegroundProperty.provide(Fill.Brush(brush))
 
 /** Sets the element [shape]. */
-fun CommonStyleScope.shape(shape: Shape) =
-    StyleShapeProperty.provide(shape)
+fun CommonStyleScope.shape(shape: Shape) = StyleShapeProperty.provide(shape)
+
 
 /**
  * Sets the margin (the space outside this element's bounds) to [values].
@@ -74,24 +70,30 @@ fun CommonStyleScope.shape(shape: Shape) =
  * @param values The margin to apply to each side of the element.
  * @see padding
  */
-fun CommonStyleScope.margin(values: Padding) = StyleMarginProperty.provide(values)
-fun CommonStyleScope.margin(all: Dp) = margin(Padding(all))
-fun CommonStyleScope.margin(start: Dp, top: Dp, end: Dp, bottom: Dp) = margin(Padding(start, top, end, bottom))
-fun CommonStyleScope.margin(horizontal: Dp, vertical: Dp) = margin(Padding(horizontal, vertical))
+private fun CommonStyleScope.margin(values: EdgeInsets) = StyleMarginProperty.provide(values)
+
+fun CommonStyleScope.margin(all: Dp) = margin(EdgeInsets(all))
+fun CommonStyleScope.margin(
+    start: Dp = Dp.Unspecified,
+    top: Dp = Dp.Unspecified,
+    end: Dp = Dp.Unspecified,
+    bottom: Dp = Dp.Unspecified
+) = margin(EdgeInsets(start, top, end, bottom))
+
+fun CommonStyleScope.margin(horizontal: Dp = Dp.Unspecified, vertical: Dp = Dp.Unspecified) =
+    margin(EdgeInsets(horizontal, vertical))
+
 
 /** Sets the elevation to [elevation]. */
-fun CommonStyleScope.elevation(elevation: Dp) =
-    StyleElevationProperty.provide(elevation)
+fun CommonStyleScope.elevation(elevation: Dp) = StyleElevationProperty.provide(elevation)
 
 /** Sets the blur radius to [radius]. */
-fun CommonStyleScope.blur(radius: Float) =
-    StyleBlurRadiusProperty.provide(radius)
+fun CommonStyleScope.blur(radius: Float) = StyleBlurRadiusProperty.provide(radius)
 
 /**
  * Applies the given [BorderStroke] to this style scope.
  */
-fun CommonStyleScope.border(border: BorderStroke) =
-    StyleBorderProperty.provide(border)
+fun CommonStyleScope.border(border: BorderStroke) = StyleBorderProperty.provide(border)
 
 /**
  * Applies a solid border with the specified [width] and [color].
@@ -115,22 +117,18 @@ fun CommonStyleScope.scale(@FloatRange(from = 0.0) scale: Float) =
  * Scales this style independently on the X and Y axes.
  */
 fun CommonStyleScope.scale(
-    @FloatRange(from = 0.0) scaleX: Float,
-    @FloatRange(from = 0.0) scaleY: Float
-) =
-    StyleScaleProperty.provide(Offset(scaleX, scaleY))
+    @FloatRange(from = 0.0) scaleX: Float, @FloatRange(from = 0.0) scaleY: Float
+) = StyleScaleProperty.provide(Offset(scaleX, scaleY))
 
 /**
  * Translates this style on both the X and Y axes.
  */
-fun CommonStyleScope.translate(offset: DpOffset) =
-    StyleTranslateProperty.provide(offset)
+fun CommonStyleScope.translate(offset: DpOffset) = StyleTranslateProperty.provide(offset)
 
 /**
  * Translates this style on the X and Y axes.
  */
-fun CommonStyleScope.translate(x: Dp, y: Dp) =
-    StyleTranslateProperty.provide(DpOffset(x, y))
+fun CommonStyleScope.translate(x: Dp, y: Dp) = StyleTranslateProperty.provide(DpOffset(x, y))
 
 /**
  * Applies a noise effect over the background with the given [intensity].
@@ -150,8 +148,7 @@ fun CommonStyleScope.noise(@FloatRange(from = 0.0, to = 1.0) intensity: Float) =
  * @param width minimum width. [Dp.Unspecified] or `0.dp` means no minimum.
  * @param height minimum height. [Dp.Unspecified] or `0.dp` means no minimum.
  */
-fun CommonStyleScope.minSize(width: Dp, height: Dp) =
-    minSize(DpSize(width, height))
+fun CommonStyleScope.minSize(width: Dp, height: Dp) = minSize(DpSize(width, height))
 
 /**
  * Sets the minimum size of the content.
@@ -159,8 +156,7 @@ fun CommonStyleScope.minSize(width: Dp, height: Dp) =
  * @param size minimum size. An unspecified or zero axis means no minimum on that axis.
  * @see maxSize
  */
-fun CommonStyleScope.minSize(size: DpSize) =
-    StyleMinSizeProperty.provide(size)
+fun CommonStyleScope.minSize(size: DpSize) = StyleMinSizeProperty.provide(size)
 
 /**
  * Sets the maximum size of the content.
@@ -170,8 +166,7 @@ fun CommonStyleScope.minSize(size: DpSize) =
  * Animating to or from an unspecified axis snaps to the target value instead of interpolating.
  * @see minSize
  */
-fun CommonStyleScope.maxSize(size: DpSize) =
-    StyleMaxSizeProperty.provide(size)
+fun CommonStyleScope.maxSize(size: DpSize) = StyleMaxSizeProperty.provide(size)
 
 /**
  * Sets the maximum size of the content, one value per axis.
@@ -190,8 +185,7 @@ fun CommonStyleScope.maxSize(width: Dp, height: Dp) =
  *
  * @param width the preferred width.
  */
-fun CommonStyleScope.width(width: Dp) =
-    StyleWidthProperty.provide(Breadth(width))
+fun CommonStyleScope.width(width: Dp) = StyleWidthProperty.provide(Breadth(width))
 
 /**
  * Sets a fixed content height.
@@ -201,8 +195,7 @@ fun CommonStyleScope.width(width: Dp) =
  *
  * @param height the preferred height.
  */
-fun CommonStyleScope.height(height: Dp) =
-    StyleHeightProperty.provide(Breadth(height))
+fun CommonStyleScope.height(height: Dp) = StyleHeightProperty.provide(Breadth(height))
 
 /**
  * Sets a fixed content width and height.
@@ -245,8 +238,7 @@ fun CommonStyleScope.fillHeight(@FloatRange(0.0, 1.0) fraction: Float = 1.0f) =
  * @param height portion of the available height, from `0f` to `1f`.
  */
 fun CommonStyleScope.fillSize(
-    @FloatRange(0.0, 1.0) width: Float = 1.0f,
-    @FloatRange(0.0, 1.0) height: Float = 1.0f
+    @FloatRange(0.0, 1.0) width: Float = 1.0f, @FloatRange(0.0, 1.0) height: Float = 1.0f
 ) {
     fillWidth(width)
     fillHeight(height)
@@ -262,9 +254,18 @@ fun CommonStyleScope.fillSize(
  * @param values The padding to apply to each side of the element.
  * @see margin
  */
-fun CommonStyleScope.padding(values: Padding) = StylePaddingProperty.provide(values)
-fun CommonStyleScope.padding(all: Dp) = padding(Padding(all))
-fun CommonStyleScope.padding(start: Dp, top: Dp, end: Dp, bottom: Dp) = padding(Padding(start, top, end, bottom))
-fun CommonStyleScope.padding(horizontal: Dp, vertical: Dp) = padding(Padding(horizontal, vertical))
+private fun CommonStyleScope.padding(values: EdgeInsets) = StylePaddingProperty.provide(values)
+fun CommonStyleScope.padding(all: Dp) = padding(EdgeInsets(all))
+fun CommonStyleScope.padding(
+    start: Dp = Dp.Unspecified,
+    top: Dp = Dp.Unspecified,
+    end: Dp = Dp.Unspecified,
+    bottom: Dp = Dp.Unspecified
+) = padding(EdgeInsets(start, top, end, bottom))
+
+fun CommonStyleScope.padding(horizontal: Dp = Dp.Unspecified, vertical: Dp = Dp.Unspecified) =
+    padding(EdgeInsets(horizontal, vertical))
+
+
 fun CommonStyleScope.contentColor(color: Color) = StyleContentColorProperty.provide(color)
-fun CommonStyleScope.textStyle(style: TextStyle)= StyleTextStyleProperty.provide(style)
+fun CommonStyleScope.textStyle(style: TextStyle) = StyleTextStyleProperty.provide(style)

@@ -70,7 +70,7 @@ internal fun ShaderBrush(context: Resources, @DrawableRes id: Int): ShaderBrush 
  * fields, as a carrier for this axis's min and max. Nothing is allocated.
  */
 @OptIn(ExperimentalFoundationStyleApi::class)
-internal fun MeasureScope.resolveAxis(inMin: Int, inMax: Int, minDp: Dp, maxDp: Dp, breadth: Breadth): Constraints {
+internal fun MeasureScope.resolveAxis(breadth: Breadth, inMin: Int, inMax: Int, minDp: Dp, maxDp: Dp): Constraints {
     var styleMin = 0
     var styleMax = Constraints.Infinity
 

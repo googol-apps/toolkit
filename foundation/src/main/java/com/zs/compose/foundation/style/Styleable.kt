@@ -72,5 +72,5 @@ fun Modifier.styleable(
  */
 @ExperimentalFoundationStyleApi
 fun Modifier.styleable(
-    source: InteractionSource? = null, style: Style
+    source: InteractionSource?, style: Style
 ): Modifier = this then StyleableElement(style, source, null)

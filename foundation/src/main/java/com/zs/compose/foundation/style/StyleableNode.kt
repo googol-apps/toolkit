@@ -5,6 +5,7 @@ package com.zs.compose.foundation.style
 import android.util.Log
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.style.Breadth
 import androidx.compose.foundation.style.ExperimentalFoundationStyleApi
 import androidx.compose.foundation.style.Fill
@@ -15,6 +16,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.isUnspecified
@@ -25,6 +27,7 @@ import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.setOutline
 import androidx.compose.ui.layout.Measurable
@@ -52,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
 import androidx.compose.ui.unit.takeOrElse
 import com.zs.compose.foundation.R
+import com.zs.compose.foundation.style.properties.EdgeInsets
 import com.zs.compose.foundation.style.properties.StyleBackgroundProperty
 import com.zs.compose.foundation.style.properties.StyleBlurRadiusProperty
 import com.zs.compose.foundation.style.properties.StyleBorderProperty
@@ -69,6 +73,10 @@ import com.zs.compose.foundation.style.properties.StyleShapeProperty
 import com.zs.compose.foundation.style.properties.StyleTextStyleProperty
 import com.zs.compose.foundation.style.properties.StyleTranslateProperty
 import com.zs.compose.foundation.style.properties.StyleWidthProperty
+import com.zs.compose.foundation.style.properties.calculateBottomInset
+import com.zs.compose.foundation.style.properties.calculateLeftInset
+import com.zs.compose.foundation.style.properties.calculateRightInset
+import com.zs.compose.foundation.style.properties.calculateTopInset
 import kotlinx.coroutines.CoroutineScope
 import androidx.compose.foundation.interaction.InteractionSource as Interactions
 import androidx.compose.ui.modifier.ModifierLocalModifierNode as Provider
@@ -204,12 +212,12 @@ internal class StyleableNode(
     }
 
     // properties
-    private var margin = PaddingValues.Zero
+    private var margin = EdgeInsets.Zero
     private var width = Breadth.None
     private var height = Breadth.None
     private var minSize = DpSize.Zero
     private var maxSize = DpSize.Unspecified
-    private var padding = PaddingValues.Zero
+    private var padding =  EdgeInsets.Zero
 
     // draw
     private var shape = RectangleShape
@@ -266,33 +274,36 @@ internal class StyleableNode(
         scale = newScale
         translate = newTranslate
         noise = newNoise
-        margin = newMargin
+        margin = newMargin.takeOrElse(margin)
         height = newHeight
         width = newWidth
         minSize = newMinSize
         maxSize = newMaxSize
-        padding = newPadding
+        padding = newPadding.takeOrElse(padding)
 
         if (shape != newShape) {
             shape = newShape
             invalidateOutline()
         }
 
-        if (flags == 0) return@reads
-        Log.d(TAG, "observer: invalidating")
-
-        // Phase 3: apply. Layer first, because the draw pass reads what it builds.
-        if (flags and DIRTY_DRAW != 0) invalidateDraw()
-        if (flags and DIRTY_LAYER != 0) invalidateLayer()
-        if (flags and DIRTY_MEASURE != 0) invalidateMeasurement()
-        if (flags and DIRTY_SEMANTICS != 0) invalidateSemantics()
         val newTextStyle = resolver[StyleTextStyleProperty]
         val newContentColor = resolver[StyleContentColorProperty]
         Snapshot.withoutReadObservation {
             provide(LocalTextStyle, newTextStyle)
             provide(LocalContentColor, newContentColor)
         }
+
+        if (flags == 0) return@reads
+        Log.d(TAG, "observer: invalidating")
+
+        // Phase 3: apply. Layer first, because the draw pass reads what it builds.
+        if (flags and DIRTY_MEASURE != 0) invalidateMeasurement()
+        if (flags and DIRTY_LAYER != 0) invalidateLayer()
+        if (flags and DIRTY_DRAW != 0) invalidateDraw()
+        if (flags and DIRTY_SEMANTICS != 0) invalidateSemantics()
     }
+
+
 
     // TODO: Remove this workaround once the draw invalidation bug is fixed.
     private var drawWorkaroundInvalidationTick by mutableIntStateOf(0)
@@ -355,6 +366,7 @@ internal class StyleableNode(
     override fun onObservedReadsChanged() = observeReads(observer)
     override fun SemanticsPropertyReceiver.applySemantics() { this.shape = this@StyleableNode.shape }
 
+
     // draw
     // TODO: Draw using `dimensions` (the measured box size) instead of the child's intrinsic size.
     //  The intrinsic size ignores padding and margin, so anything sized from it can spill into them.
@@ -373,7 +385,7 @@ internal class StyleableNode(
         // CHECK: `drawRect` ignores the shape. Use `drawOutline` with the cached outline if
         // the fills should follow it.
         when (val bg = background) {
-            is Fill.Color -> drawRect(bg.color)
+            is Fill.Color -> drawRect(bg.color, size = dimensions)
             is Fill.Brush -> drawRect(bg.brush)
             else -> {}
         }
@@ -412,67 +424,24 @@ internal class StyleableNode(
         }
     }
 
-    // here update margin, padding, size, default size. etc.
-    // margin  -> space outside the box (only adds to the layout size)
-    // padding -> increment to the size (grows the box and the child, layer and outline cover it)
-    //
-    // Boxes, outside -> inside:
-    //
-    //  ┌──────────────────────── layout: what the parent sees ────────────────────────┐
-    //  │ margin                                                                        │
-    //  │   ┌──────────────────── box: layer + outline cover this ───────────────────┐ │
-    //  │   │ padding                                                                 │ │
-    //  │   │   ┌───────────── content: size / minSize / maxSize apply here ───────┐ │ │
-    //  │   │   │                                                                   │ │ │
-    //  │   │   │                      contentWidth x contentHeight                 │ │ │
-    //  │   │   │                                                                   │ │ │
-    //  │   │   └───────────────────────────────────────────────────────────────────┘ │ │
-    //  │   └─────────────────────────────────────────────────────────────────────────┘ │
-    //  └───────────────────────────────────────────────────────────────────────────────┘
-    //
-    //  layout = margin + box        box = padding + content
-    //
-    // Measure flow (horizontal axis shown, vertical works the same):
-    //
-    //  parent constraints ........ |<-------------------- max -------------------->|
-    //  1-2. minus margin ......... |  m |<--------------- inner ---------------->| m |
-    //  3.   minus padding ........ |  m |  p |<--------- content -------->| p |  m |
-    //  4.   resolve size ......... contentWidth   (fixed if min == max, else natural size
-    //                                              clamped to [minSize, maxSize])
-    //  5.   add padding .......... boxWidth    = contentWidth + pHorizontal
-    //                                           (clamped to the inner constraints)
-    //  5.   measure child ........ Constraints.fixed(boxWidth, boxHeight)
-    //  6.   add margin ........... layoutWidth = boxWidth + horizontal
-    //                                           (clamped to the parent constraints)
-    //  7.   outline .............. boxWidth x boxHeight  (padding included)
-    //  8.   place ................ at (margin.left, margin.top) with the layer
-    //
-    // Example: parent max = 400, margin = 8 per side, padding = 16 per side, width = 100
-    //
-    //    inner       = 400 - 16       = 384    (after margin)
-    //    content max = 384 - 32       = 352    (after padding)
-    //    contentWidth                 = 100    (from width)
-    //    boxWidth    = 100 + 32       = 132    (layer and outline are this wide)
-    //    layoutWidth = 132 + 16       = 148    (what the parent sees)
-    //
-    //    |8|        132 (box)        |8|
-    //       |16|  100 (content) |16|
-    override fun MeasureScope.measure(measurable: Measurable, constraints: Constraints): MeasureResult {
+    override fun MeasureScope.measure(
+        measurable: Measurable, constraints: Constraints
+    ): MeasureResult {
         // 1. Resolve and validate margin.
-        val lMargin = margin.calculateLeftPadding(layoutDirection)
-        val tMargin = margin.calculateTopPadding()
-        val rMargin = margin.calculateRightPadding(layoutDirection)
-        val bMargin = margin.calculateBottomPadding()
+        val lMargin = margin.calculateLeftInset(layoutDirection)
+        val tMargin = margin.calculateTopInset()
+        val rMargin = margin.calculateRightInset(layoutDirection)
+        val bMargin = margin.calculateBottomInset()
 
         require((lMargin >= 0.dp) and (tMargin >= 0.dp) and (rMargin >= 0.dp) and (bMargin >= 0.dp)) {
             "Margin must be non-negative"
         }
 
         // Resolve and validate padding.
-        val lPadding = padding.calculateLeftPadding(layoutDirection)
-        val tPadding = padding.calculateTopPadding()
-        val rPadding = padding.calculateRightPadding(layoutDirection)
-        val bPadding = padding.calculateBottomPadding()
+        val lPadding = padding.calculateLeftInset(layoutDirection)
+        val tPadding = padding.calculateTopInset()
+        val rPadding = padding.calculateRightInset(layoutDirection)
+        val bPadding = padding.calculateBottomInset()
 
         require((lPadding >= 0.dp) and (tPadding >= 0.dp) and (rPadding >= 0.dp) and (bPadding >= 0.dp)) {
             "Padding must be non-negative"
@@ -493,9 +462,9 @@ internal class StyleableNode(
         // 3. Apply min/max/width/height to the space left after padding, one axis at a time.
         // The result's minWidth/maxWidth fields carry that axis's min/max.
         val content = inner.offset(-pHorizontal, -pVertical)
-        val w = resolveAxis(content.minWidth, content.maxWidth, minSize.width, maxSize.width, width)
+        val w = resolveAxis(width, content.minWidth, content.maxWidth, minSize.width, maxSize.width, )
         val h = resolveAxis(
-            content.minHeight, content.maxHeight, minSize.height, maxSize.height, height
+            height, content.minHeight, content.maxHeight, minSize.height, maxSize.height
         )
 
         // 4. Size before padding: the fixed size when min == max, otherwise the child's natural size.

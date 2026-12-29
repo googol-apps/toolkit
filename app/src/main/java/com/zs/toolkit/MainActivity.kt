@@ -3,40 +3,34 @@
 package com.zs.toolkit
 
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.style.ExperimentalFoundationStyleApi
-import androidx.compose.foundation.style.MutableStyleState
-import androidx.compose.foundation.style.animate
 import androidx.compose.foundation.style.pressed
+import androidx.compose.foundation.style.rememberStyleResolver
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.modifier.modifierLocalConsumer
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
-import com.zs.compose.foundation.SkyBlue
 import com.zs.compose.foundation.style.PropertyReader
 import com.zs.compose.foundation.style.Style
 import com.zs.compose.foundation.style.properties.background
 import com.zs.compose.foundation.style.properties.contentColor
-import com.zs.compose.foundation.style.properties.minSize
+import com.zs.compose.foundation.style.properties.maxSize
 import com.zs.compose.foundation.style.properties.padding
 import com.zs.compose.foundation.style.properties.shape
 import com.zs.compose.foundation.style.properties.size
@@ -67,6 +61,9 @@ private const val TAG = "MainActivity"
 class MainActivity : ComponentActivity() {
 
     lateinit var pref: Preferences
+
+
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -82,37 +79,30 @@ class MainActivity : ComponentActivity() {
                 ) {
                     Column() {
                         val src = remember { MutableInteractionSource() }
-                        val state = remember { MutableStyleState(src) }.apply() {
-
-                        }
-                        val stle = Style {
+                        val style = Style {
                             textStyle(typography.body1)
                             contentColor(colors.onError)
                             background(colors.error)
                             shape(shapes.small)
-                            padding(horizontal = 15.dp, vertical = 10.dp)
-                            size(70.dp, 40.dp)
+                            padding(horizontal = 10.dp, vertical = 20.dp)
+                            maxSize(size = DpSize(80.dp, 60.dp))
                             pressed {
-                                animate(tween(500)) {
-                                    contentColor(colors.accent)
-                                    background(colors.onAccent)
-                                    shape(CircleShape)
-                                }
+                                padding(horizontal = 5.dp)
                             }
                         }
                         Box(
                             modifier = Modifier
-                                .styleable(state, stle)
+                                .styleable(src, style)
                                 .clickable(interactionSource = src, onClick = {
 
                                 })
                         ) {
                             val reader = remember { PropertyReader() }
                             BasicText(
-                                "cotet",
+                                "cotetsdsdsdsdfsdfsd skdfksfd nhfksdk nkskfs",
                                 modifier = Modifier.reader(reader),
                                 style = reader.textStyle ?: TextStyle.Default,
-                                color = { reader.contentColor }
+                                color = { /*reader.contentColor*/ Color.Green }
                             )
                         }
                     }
