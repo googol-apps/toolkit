@@ -86,7 +86,7 @@ class MainActivity : ComponentActivity() {
                             background(colors.error)
                             shape(shapes.small)
                             padding(horizontal = 10.dp, vertical = 20.dp)
-                            border(10.dp, Color.Green)
+                            //border(10.dp, Color.Green)
                             pressed {
                                 padding(horizontal = 5.dp)
                             }

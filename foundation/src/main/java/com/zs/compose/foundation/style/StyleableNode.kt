@@ -4,8 +4,6 @@ package com.zs.compose.foundation.style
 
 import android.util.Log
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.style.Breadth
 import androidx.compose.foundation.style.ExperimentalFoundationStyleApi
 import androidx.compose.foundation.style.Fill
@@ -16,7 +14,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.isUnspecified
@@ -27,7 +24,6 @@ import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.inset
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.setOutline
@@ -367,7 +363,6 @@ internal class StyleableNode(
     override fun onObservedReadsChanged() = observeReads(observer)
     override fun SemanticsPropertyReceiver.applySemantics() { this.shape = this@StyleableNode.shape }
 
-
     // draw
     // TODO: Draw using `dimensions` (the measured box size) instead of the child's intrinsic size.
     //  The intrinsic size ignores padding and margin, so anything sized from it can spill into them.
@@ -378,55 +373,58 @@ internal class StyleableNode(
     private var cachedNoiseEffectBrush: ShaderBrush? = null
     private var cachedBorderStroke: Stroke? = null
     override fun ContentDrawScope.draw() {
-        Log.d(TAG, "draw: $dimensions size: $size")
-        // CHECK: confirm the color still animates in a minified release build. R8 shouldn't remove
-        // a snapshot state getter, but I haven't verified that.
-        @Suppress("UNUSED_VARIABLE") val tick = drawWorkaroundInvalidationTick
-        // Background: behind the content. Nothing is drawn for Fill.None.
-        // CHECK: `drawRect` ignores the shape. Use `drawOutline` with the cached outline if
-        // the fills should follow it.
-        when (val bg = background) {
-            is Fill.Color -> drawRect(bg.color, size = dimensions)
-            is Fill.Brush -> drawRect(bg.brush)
-            else -> {}
-        }
+       resize(dimensions){
+           Log.d(TAG, "draw: $dimensions size: $size")
+           // CHECK: confirm the color still animates in a minified release build. R8 shouldn't remove
+           // a snapshot state getter, but I haven't verified that.
+           @Suppress("UNUSED_VARIABLE") val tick = drawWorkaroundInvalidationTick
+           // Background: behind the content. Nothing is drawn for Fill.None.
+           // CHECK: `drawRect` ignores the shape. Use `drawOutline` with the cached outline if
+           // the fills should follow it.
+           when (val bg = background) {
+               is Fill.Color -> drawRect(bg.color)
+               is Fill.Brush -> drawRect(bg.brush)
+               else -> {}
+           }
 
-        // Apply Texture Effects
-        // If noise is enabled, we overlay the noise texture using the Overlay blend mode.
-        // This adds fine-grained grain/texture to both the background and the content,
-        // increasing visual depth without relying on high-resolution assets.
-        if (noise != 0f) {
-            val brush =
-                cachedNoiseEffectBrush ?: ShaderBrush(requireView().resources, R.drawable.noise)
-            cachedNoiseEffectBrush = brush // cache
-            Log.d(TAG, "draw - noise: $noise")
-            drawRect(brush, alpha = noise, blendMode = BlendMode.Hardlight)
-        }
+           // Apply Texture Effects
+           // If noise is enabled, we overlay the noise texture using the Overlay blend mode.
+           // This adds fine-grained grain/texture to both the background and the content,
+           // increasing visual depth without relying on high-resolution assets.
+           if (noise != 0f) {
+               val brush =
+                   cachedNoiseEffectBrush ?: ShaderBrush(requireView().resources, R.drawable.noise)
+               cachedNoiseEffectBrush = brush // cache
+               Log.d(TAG, "draw - noise: $noise")
+               drawRect(brush, alpha = noise, blendMode = BlendMode.Hardlight)
+           }
 
-        // Content: the element's own drawing, in between the two fills.'
-        val left = padding.calculateLeftInset(layoutDirection).toPx()
-        val top = padding.calculateTopInset().toPx()
-        translate(left, top){
-            this@draw.drawContent()
-        }
+           // Content: the element's own drawing, in between the two fills.'
+           val left = padding.calculateLeftInset(layoutDirection).roundToPx().toFloat()
+           val top = padding.calculateTopInset().roundToPx().toFloat()
+           translate(left, top){
+               this@draw.drawContent()
+           }
 
-        // Draw Border/Outline
-        // We draw the border last. We use a Stroke style with double thickness (borderWidthPx * 2)
-        // because drawOutline centered on the path clips half of the stroke width inside/outside.
-        val border = border
-        if (border != null) {
-            val widthPx = border.width.toPx()
-            val style = cachedBorderStroke ?: Stroke(widthPx * 2)
-            val outline = outline
-            if (outline != null) drawOutline(outline, style = style, brush = border.brush)
-        }
+           // Draw Border/Outline
+           // We draw the border last. We use a Stroke style with double thickness (borderWidthPx * 2)
+           // because drawOutline centered on the path clips half of the stroke width inside/outside.
+           val border = border
+           if (border != null) {
+               val widthPx = border.width.toPx()
+               val style = cachedBorderStroke ?: Stroke(widthPx * 2)
+               cachedBorderStroke = style
+               val outline = outline
+               if (outline != null) drawOutline(outline, style = style, brush = border.brush)
+           }
 
-        // Foreground: on top of the content. Same rules as the background.
-        when (val bg = foreground) {
-            is Fill.Color -> drawRect(bg.color)
-            is Fill.Brush -> drawRect(bg.brush)
-            else -> {}
-        }
+           // Foreground: on top of the content. Same rules as the background.
+           when (val bg = foreground) {
+               is Fill.Color -> drawRect(bg.color)
+               is Fill.Brush -> drawRect(bg.brush)
+               else -> {}
+           }
+       }
     }
 
     override fun MeasureScope.measure(

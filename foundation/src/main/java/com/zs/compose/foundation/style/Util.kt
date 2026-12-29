@@ -10,10 +10,14 @@ import androidx.compose.foundation.style.Breadth
 import androidx.compose.foundation.style.ExperimentalFoundationStyleApi
 import androidx.compose.foundation.style.ProvidableStyleProperty
 import androidx.compose.foundation.style.StyleResolver
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.isUnspecified
 import androidx.compose.ui.graphics.ImageShader
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.inset
 import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
@@ -95,4 +99,43 @@ internal fun MeasureScope.resolveAxis(breadth: Breadth, inMin: Int, inMax: Int, 
     }
 
     return Constraints(minWidth = min, maxWidth = max)
+}
+
+/**
+ * Runs [block] with [DrawScope.size] changed to [target], keeping the same origin.
+ *
+ * The top-left corner stays at `(0, 0)`; only the right and bottom edges move. A larger
+ * [target] grows the scope and a smaller one shrinks it. Brushes, outlines and default
+ * draw sizes inside [block] then resolve against the new size.
+ *
+ * This doesn't clip, and it doesn't resize any graphics layer that [block] draws into.
+ *
+ * Special cases:
+ * - [Size.Unspecified]: [block] runs with the current size.
+ * - [target] equals the current size: [block] runs directly, without an inset.
+ * - A non-finite width or height keeps the current value for that axis.
+ * - A negative width or height is treated as zero.
+ *
+ * @param target The size [block] should see.
+ * @param block The drawing to run.
+ */
+inline fun DrawScope.resize(target: Size, block: DrawScope.() -> Unit) {
+    // Check first: an unspecified size has no usable width or height.
+    if (target.isUnspecified) {
+        block()
+        return
+    }
+
+    // Guard each axis, so inset() never gets NaN, infinity or a negative size.
+    val width = if (target.width.isFinite()) target.width.coerceAtLeast(0f) else size.width
+    val height = if (target.height.isFinite()) target.height.coerceAtLeast(0f) else size.height
+
+    // Nothing to change.
+    if (width == size.width && height == size.height) {
+        block()
+        return
+    }
+
+    // A negative right/bottom inset grows the scope; a positive one shrinks it.
+    inset(0f, 0f, size.width - width, size.height - height, block)
 }
