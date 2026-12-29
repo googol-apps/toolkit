@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.inset
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.setOutline
@@ -402,8 +403,12 @@ internal class StyleableNode(
             drawRect(brush, alpha = noise, blendMode = BlendMode.Hardlight)
         }
 
-        // Content: the element's own drawing, in between the two fills.
-        this@draw.drawContent()
+        // Content: the element's own drawing, in between the two fills.'
+        val left = padding.calculateLeftInset(layoutDirection).toPx()
+        val top = padding.calculateTopInset().toPx()
+        translate(left, top){
+            this@draw.drawContent()
+        }
 
         // Draw Border/Outline
         // We draw the border last. We use a Stroke style with double thickness (borderWidthPx * 2)
@@ -477,14 +482,14 @@ internal class StyleableNode(
         // 5. Measure the child at size + padding.
         val boxWidth = (contentWidth + pHorizontal).coerceIn(inner.minWidth, inner.maxWidth)
         val boxHeight = (contentHeight + pVertical).coerceIn(inner.minHeight, inner.maxHeight)
-        val placeable = measurable.measure(Constraints.fixed(boxWidth, boxHeight))
+        val placeable = measurable.measure(Constraints.fixed(contentWidth, contentHeight))
 
         // 6. Final size = child (size + padding) + margin, limited by the parent.
         val layoutWidth = constraints.constrainWidth(placeable.width + horizontal)
         val layoutHeight = constraints.constrainHeight(placeable.height + vertical)
 
         // 7. Invalidate the cached outline only when the child's size changed.
-        val size = Size(placeable.width.toFloat(), placeable.height.toFloat())
+        val size = Size(boxWidth.toFloat(), boxHeight.toFloat())
         if (size != dimensions) {
             dimensions = size
             invalidateOutline()

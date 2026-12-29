@@ -29,6 +29,7 @@ import androidx.lifecycle.lifecycleScope
 import com.zs.compose.foundation.style.PropertyReader
 import com.zs.compose.foundation.style.Style
 import com.zs.compose.foundation.style.properties.background
+import com.zs.compose.foundation.style.properties.border
 import com.zs.compose.foundation.style.properties.contentColor
 import com.zs.compose.foundation.style.properties.maxSize
 import com.zs.compose.foundation.style.properties.padding
@@ -85,7 +86,7 @@ class MainActivity : ComponentActivity() {
                             background(colors.error)
                             shape(shapes.small)
                             padding(horizontal = 10.dp, vertical = 20.dp)
-                            maxSize(size = DpSize(80.dp, 60.dp))
+                            border(10.dp, Color.Green)
                             pressed {
                                 padding(horizontal = 5.dp)
                             }
