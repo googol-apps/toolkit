@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalFoundationStyleApi::class)
+
 package com.zs.compose.theme
 
 import androidx.compose.foundation.style.CommonStyleScope
@@ -11,9 +13,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.sp
 
-// source: material3 typography
-// commit date: latest
-
 private val DefaultLineHeightStyle =
     LineHeightStyle(alignment = LineHeightStyle.Alignment.Center, trim = LineHeightStyle.Trim.None)
 
@@ -23,40 +22,13 @@ internal val DefaultTextStyle = TextStyle.Default.copy(
 )
 
 /**
- * Represents a set of typography styles for [AppTheme].
+ * Defines the typography styles used by [AppTheme].
  *
- * This class defines the text styles for various semantic roles, such as display, headline,
- * title, body, and label. Each role has different levels (1, 2, 3) to represent different
- * emphasis or hierarchy.
+ * Provides 15 text styles across five roles: display, headline, title, body,
+ * and label. Each role has three sizes, from largest (1) to smallest (3).
  *
- * This class is immutable, meaning once an instance is created, it cannot be changed. To modify
- * the typography, use the [copy] function to create a new instance with the desired changes.
- *
- * @property display1 The largest display text style. Typically used for the most important
- * pieces of text on the screen.
- * @param defaultFontFamily The default font family to use for all text styles if not otherwise specified.
- *
- * @property display2 A large display text style.
- * @property display3 A moderately sized display text style.
- * @property headline1 The largest headline text style. Used for high-emphasis titles or headers.
- * @property headline2 A medium headline text style.
- * @property headline3 A smaller headline text style.
- * @property title1 The largest title text style. Used for important, but less prominent than headlines, titles.
- * @property title2 A medium title text style.
- * @property title3 A smaller title text style.
- * @property body1 The largest body text style. Used for the main body text.
- * @property body2 A medium body text style.
- * @property body3 A smaller body text style.
- * @property label1 The largest label text style. Used for text labeling UI elements.
- * @property label2 A medium label text style.
- * @property label3 A smaller label text style.
- *
- * @constructor Creates a new Typography instance with the specified text styles.
- *
- * You can use the default values of each of the types of TextStyles, or you can define your own to be used.
- *
-
- * */
+ * Use [copy] to create a modified typography configuration.
+ */
 @Immutable
 class Typography internal constructor(
     val display1: TextStyle,
@@ -282,23 +254,9 @@ class Typography internal constructor(
     }
 }
 
-/**
- * This CompositionLocal holds on to the current definition of typography for this application as
- * described by the Material spec. You can read the values in it when creating custom components
- * that want to use Material types, as well as override the values when you want to re-style a part
- * of your hierarchy. AppTheme components related to text such as [Butto] will use this
- * CompositionLocal to set values with which to style children text components.
- *
- * To access values within this CompositionLocal, use [AppTheme.typography].
- */
+/** Provides the current typography configuration to the composition. */
 internal val LocalTypography = staticCompositionLocalOf { Typography() }
 
-/**
- * The current [Typography] of [AppTheme], readable inside a style block.
- *
- * Reads are observed by the style resolver, so [LocalTypography] should be a
- * `compositionLocalOf` for theme changes to restyle components.
- */
-@OptIn(ExperimentalFoundationStyleApi::class)
-val CommonStyleScope.typography: Typography
+/** The current typography configuration provided by [AppTheme]. */
+val CommonStyleScope.typography
     get() = LocalTypography.currentValue

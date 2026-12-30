@@ -1,9 +1,18 @@
 package com.zs.compose.theme.common
 
+import androidx.compose.foundation.Indication
+import androidx.compose.foundation.IndicationNodeFactory
+import androidx.compose.foundation.interaction.InteractionSource
+import androidx.compose.foundation.text.selection.TextSelectionColors
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.node.DelegatableNode
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.zs.compose.theme.Colors
 import kotlin.math.ln
 
 
@@ -19,3 +28,11 @@ fun Color.atTonalElevation(tint: Color, elevation: Dp): Color {
     return tint.copy(alpha = alpha).compositeOver(this)
 }
 
+/** An indication that produces no visual feedback. */
+companion val Indication.NoIndication = object : IndicationNodeFactory {
+    override fun create(interactionSource: InteractionSource): DelegatableNode =
+        object : Modifier.Node() {}
+
+    override fun equals(other: Any?) = other === this
+    override fun hashCode() = -1
+}

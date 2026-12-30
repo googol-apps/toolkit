@@ -1,5 +1,3 @@
-@file:OptIn(ExperimentalFoundationStyleApi::class)
-
 package com.zs.compose.theme
 
 import androidx.compose.foundation.shape.CornerBasedShape
@@ -10,25 +8,21 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.unit.dp
 
+
 /**
- * [AppTheme] surfaces can be displayed in different shapes. Shapes direct attention, identify
- * components, communicate state, and express brand.
+ * Defines the corner shapes used by [AppTheme].
  *
- * The shape scale defines the style of container corners, offering a range of roundedness from
- * square to fully circular.
+ * Shapes can be customised globally through the theme or overridden per component.
  *
- * @param xSmall Slightly rounded; larger than [RectangleShape], smaller than [small].
- *   Suited to menus, snackbars, and text fields.
- * @param small Larger than [xSmall], smaller than [medium]. Suited to chips.
- * @param medium Larger than [small], smaller than [large]. Suited to cards and small FABs.
- * @param large Larger than [medium], smaller than [xLarge]. Suited to FABs and navigation drawers.
- * @param xLarge Larger than [large], smaller than [CircleShape]. Suited to large FABs.
- *
- * [Reference](https://cs.android.com/androidx/platform/frameworks/support/+/androidx-main:compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Shapes.kt;bpv=0)
+ * @param xSmall Extra-small shape (4.dp).
+ * @param small Small shape (8.dp).
+ * @param medium Medium shape (12.dp).
+ * @param large Large shape (16.dp).
+ * @param xLarge Extra-large shape (28.dp).
  */
-// Source: androidx.compose.material3.Shapes (values follow the M3 shape scale).
 @Immutable
 class Shapes(
+    // Shapes None and Full are omitted as None is a RectangleShape and Full is a CircleShape.
     val xSmall: CornerBasedShape = RoundedCornerShape(4.0.dp),
     val small: CornerBasedShape = RoundedCornerShape(8.0.dp),
     val medium: CornerBasedShape = RoundedCornerShape(12.0.dp),
@@ -75,13 +69,8 @@ class Shapes(
     }
 }
 
-/** [CompositionLocal] holding the [Shapes] used by surfaces and components in [AppTheme]. */
+/** CompositionLocal used to specify the default shapes for the surfaces. */
 internal val LocalShapes = staticCompositionLocalOf { Shapes() }
 
-/**
- * The current [Shapes] of [AppTheme], readable inside a style block.
- *
- * [LocalShapes] is static, so reads are not tracked; a changed [Shapes] only applies once the node is re-created.
- */
-val CommonStyleScope.shapes: Shapes
-    get() = LocalShapes.currentValue
+@OptIn(ExperimentalFoundationStyleApi::class)
+val CommonStyleScope.shapes get() = LocalShapes.currentValue

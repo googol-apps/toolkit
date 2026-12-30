@@ -3,7 +3,6 @@
 package com.zs.toolkit
 
 import android.os.Bundle
-import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -15,30 +14,24 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.style.ExperimentalFoundationStyleApi
 import androidx.compose.foundation.style.pressed
-import androidx.compose.foundation.style.rememberStyleResolver
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
 import com.zs.compose.foundation.style.PropertyReader
 import com.zs.compose.foundation.style.Style
 import com.zs.compose.foundation.style.properties.background
-import com.zs.compose.foundation.style.properties.border
 import com.zs.compose.foundation.style.properties.contentColor
-import com.zs.compose.foundation.style.properties.maxSize
 import com.zs.compose.foundation.style.properties.padding
 import com.zs.compose.foundation.style.properties.shape
-import com.zs.compose.foundation.style.properties.size
 import com.zs.compose.foundation.style.properties.textStyle
 import com.zs.compose.foundation.style.reader
 import com.zs.compose.foundation.style.styleable
-import com.zs.compose.theme.AppTheme
+import com.zs.compose.theme.Gaash
 import com.zs.compose.theme.colors
 import com.zs.compose.theme.shapes
 import com.zs.compose.theme.typography
@@ -71,11 +64,11 @@ class MainActivity : ComponentActivity() {
         pref = Preferences(this, "prefs", lifecycleScope)
 
         setContent {
-            AppTheme {
+            Gaash {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(AppTheme.colors.background(12.dp)),
+                        .background(Gaash.colors.background(12.dp)),
                     contentAlignment = Alignment.Center
                 ) {
                     Column() {
@@ -85,7 +78,7 @@ class MainActivity : ComponentActivity() {
                             contentColor(colors.onError)
                             background(colors.error)
                             shape(shapes.small)
-                            padding(horizontal = 10.dp, vertical = 20.dp)
+                            padding(horizontal = 30.dp, vertical = 20.dp)
                             //border(10.dp, Color.Green)
                             pressed {
                                 padding(horizontal = 5.dp)
