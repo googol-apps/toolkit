@@ -1,7 +1,11 @@
 package com.zs.compose.foundation
 
 import android.os.Build
+import androidx.annotation.DrawableRes
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.vectorResource
 
 // Represents some common utility fun's
 
@@ -25,3 +29,6 @@ internal companion val Build.isRunningInPreview: Boolean
  */
 inline fun Modifier.thenIf(condition: Boolean, other: Modifier.() -> Modifier) =
     if (condition) this then Modifier.other() else this
+
+@Composable
+inline fun vectorResource(@DrawableRes id: Int) = ImageVector.vectorResource(id)

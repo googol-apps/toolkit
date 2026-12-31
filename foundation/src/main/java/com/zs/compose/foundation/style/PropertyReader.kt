@@ -35,7 +35,7 @@ private class ReaderConsumer(
 
     override fun onModifierLocalsUpdated(scope: ModifierLocalReadScope) {
         with(scope) {
-           // reader.set(LocalContentColor.current, LocalTextStyle.current)
+            reader.set(LocalContentColor.current, LocalTextStyle.current)
         }
     }
 

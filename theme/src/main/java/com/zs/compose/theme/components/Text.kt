@@ -1,5 +1,6 @@
 package com.zs.compose.theme.components
 
+import android.util.Log
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.foundation.text.TextAutoSize
@@ -120,6 +121,8 @@ fun Text(
             reader.contentColor.takeOrElse { Gaash.colors.onBackground }
         }
     }
+
+    Log.d("Text", "${reader.contentColor} ")
 
     // TextStyle.merge requires a non-null TextAlign; map null to Unspecified to keep the base alignment.
     val finalStyle = style.merge(
